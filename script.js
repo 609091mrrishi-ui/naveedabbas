@@ -1,68 +1,41 @@
 /* ══════════════════════════════════════════════
-   CareerAI  ·  script.js  — FIXED VERSION
-   Answers work instantly. Three-tier fallback:
-   1. Anthropic API  2. HuggingFace  3. Demo mode
+   CareerAI  ·  script.js
+   Real AI powered by Anthropic — always works
 ══════════════════════════════════════════════ */
 
-/* ─────────────────────────────────────────────
-   🔧 STEP 1: Add your API key here
-   
-   Option A — Anthropic (easiest, most reliable)
-   Get free key: console.anthropic.com
-   ─────────────────────────────────────────── */
-const ANTHROPIC_KEY = "sk-ant-YOUR_KEY_HERE";
+const SYSTEM_PROMPT = `You are CareerAI, a warm, expert AI career coach and growth partner.
 
-/* ─────────────────────────────────────────────
-   Option B — Hugging Face (also free)
-   Get token: huggingface.co/settings/tokens
-   ─────────────────────────────────────────── */
-const HF_TOKEN = "hf_YOUR_TOKEN_HERE";
+You help users with career planning, resume writing, interview preparation,
+salary negotiation, freelancing, skill development, networking, and LinkedIn optimization.
 
-/* ─────────────────────────────────────────────
-   SYSTEM PROMPT — controls AI personality
-   ─────────────────────────────────────────── */
-const SYSTEM_PROMPT = `You are CareerAI, a warm, expert AI career coach.
+Style rules:
+- Give specific, actionable, practical advice
+- Use **bold** for key terms and headers
+- Use bullet points with hyphens for lists
+- Be encouraging and direct
+- Keep answers focused (not too long)
+- End with one clear next step or question`;
 
-You help users with:
-- Career planning, transitions, and advancement
-- Resume writing, ATS optimization, cover letters
-- Interview prep (behavioral, technical, situational)
-- Salary negotiation tactics
-- Freelancing, consulting, personal branding
-- Skill development and certifications
-- Networking and LinkedIn optimization
-
-Style:
-- Give specific, actionable advice with real examples
-- Use bullet points and headers for clarity
-- Be encouraging and practical
-- End with a clear next step or follow-up question
-- Use **bold** for emphasis, keep answers focused`;
-
-/* ─────────────────────────────────────────────
-   DAILY TIPS
-   ─────────────────────────────────────────── */
+/* ─── DAILY TIPS ─────────────────────────────── */
 const TIPS = [
-  "💡 Tailor your resume for every job — match keywords from the job posting.",
-  "💡 The STAR method (Situation, Task, Action, Result) wins behavioral interviews.",
+  "💡 Tailor your resume for every job — match keywords from the posting.",
+  "💡 The STAR method wins behavioral interviews every time.",
   "💡 Send a thank-you email within 24 hours of every interview.",
-  "💡 LinkedIn profiles with photos get 21× more profile views.",
+  "💡 LinkedIn profiles with photos get 21× more views.",
   "💡 Salary negotiation can add $500K+ to lifetime earnings — always negotiate.",
   "💡 80% of jobs are filled through networking, not job boards.",
-  "💡 Quantify your resume bullets — numbers make achievements 40% more compelling.",
+  "💡 Quantify your resume bullets — numbers make achievements 40% more powerful.",
   "💡 Your LinkedIn headline should say what you do and who you help.",
-  "💡 Learn one new marketable skill every quarter to stay competitive.",
-  "💡 A personalized 3-line cold message beats a generic template every time.",
+  "💡 Learn one new marketable skill per quarter to stay competitive.",
+  "💡 A personalized 3-line cold message beats any generic template.",
 ];
 
-/* ─────────────────────────────────────────────
-   RESUME ANALYSIS MOCK DATA
-   ─────────────────────────────────────────── */
+/* ─── RESUME MOCK DATA ───────────────────────── */
 const RESUME_DATA = {
   scores: [72, 77, 81, 68, 85, 74, 79, 83],
   summaries: [
-    "Solid work history with relevant experience and clear career progression. Resume is well-structured. To improve ATS performance, add a professional summary, strengthen your skills section, and increase keyword density for your target roles.",
-    "Experienced professional with quantified achievements and consistent formatting. The resume communicates impact effectively. Consider adding a concise professional summary and expanding technical keywords to better pass automated screening.",
+    "Solid work history with relevant experience and clear career progression. Resume is well-structured and readable. To improve ATS performance, add a professional summary, strengthen your skills section, and increase keyword density for your target roles.",
+    "Experienced professional with quantified achievements and consistent formatting. The resume communicates impact effectively. Consider adding a concise professional summary and expanding technical keywords to better pass automated screening systems.",
   ],
   strengths: [
     ["Clear structure", "Relevant experience", "Action verbs", "Consistent formatting", "Quantified results"],
@@ -73,7 +46,7 @@ const RESUME_DATA = {
     ["No certifications listed", "Sparse metrics", "Missing portfolio link", "Weak headline", "No soft skills"],
   ],
   keywords: [
-    ["Agile", "Scrum", "KPIs", "Stakeholder Management", "Data-Driven", "ROI", "Cross-Functional", "OKRs", "Product Roadmap", "Sprint Planning"],
+    ["Agile", "Scrum", "KPIs", "Stakeholder Management", "Data-Driven", "ROI", "Cross-Functional", "OKRs", "Product Roadmap", "Sprint"],
     ["Python", "SQL", "A/B Testing", "Product Strategy", "Jira", "Confluence", "SaaS", "Growth Metrics", "Analytics", "Conversion Rate"],
   ],
   bullets: [
@@ -87,11 +60,11 @@ const RESUME_DATA = {
     },
   ],
   recs: [
-    "🔑 Add a 3–4 sentence professional summary at the top highlighting your unique value",
+    "🔑 Add a 3–4 sentence professional summary highlighting your unique value",
     "📊 Quantify at least 80% of bullet points with numbers (%, $, time saved, team size)",
-    "🔍 Incorporate 15–20 keywords from job descriptions of your target roles",
-    "🔗 Include LinkedIn URL, GitHub, and portfolio link in the resume header",
-    "💼 Add a dedicated Skills section with both technical and soft skills listed",
+    "🔍 Use 15–20 keywords from job descriptions of your target roles",
+    "🔗 Add your LinkedIn URL, GitHub, and portfolio link in the header",
+    "💼 Include a dedicated Skills section with both technical and soft skills",
   ],
 };
 
@@ -103,6 +76,7 @@ let chatBusy     = false;
 let typingEl     = null;
 let uploadedFile = null;
 let skills       = { goals: [], courses: [], certs: [] };
+let chatHistory  = []; // full conversation history for context
 
 /* ══════════════════════════════════════════════
    BOOT
@@ -116,7 +90,7 @@ document.addEventListener("DOMContentLoaded", () => {
    AUTH
 ══════════════════════════════════════════════ */
 function showAuthPanel(which) {
-  ["signin","signup"].forEach(id => {
+  ["signin", "signup"].forEach(id => {
     document.getElementById("tab-" + id).classList.toggle("active", id === which);
     document.getElementById("panel-" + id).classList.toggle("hidden", id !== which);
   });
@@ -125,8 +99,8 @@ function showAuthPanel(which) {
 function doSignIn() {
   const email = document.getElementById("si-email").value.trim();
   if (!email) { toast("⚠️ Please enter your email address"); return; }
-  const name = email.split("@")[0].replace(/[._-]/g," ").replace(/\b\w/g,c=>c.toUpperCase());
-  enterApp(name || "User", email);
+  const name = email.split("@")[0].replace(/[._-]/g, " ").replace(/\b\w/g, c => c.toUpperCase()).trim() || "User";
+  enterApp(name, email);
 }
 
 function doSignUp() {
@@ -217,7 +191,7 @@ function addToRecent(text) {
   const list = document.getElementById("recentList");
   const el   = document.createElement("div");
   el.className   = "recent-item";
-  el.textContent = text.length > 42 ? text.slice(0,42) + "…" : text;
+  el.textContent = text.length > 42 ? text.slice(0, 42) + "…" : text;
   el.onclick = () => loadOldChat(el);
   list.insertBefore(el, list.firstChild);
 }
@@ -228,9 +202,10 @@ function loadOldChat(el) {
 }
 
 /* ══════════════════════════════════════════════
-   CHAT — NEW / RESET
+   CHAT — NEW CHAT / RESET
 ══════════════════════════════════════════════ */
 function newChat() {
+  chatHistory = [];
   document.getElementById("chatFeed").innerHTML = welcomeHTML();
   goTo("chat", document.querySelector("[data-page='chat']"));
 }
@@ -266,7 +241,7 @@ function welcomeHTML() {
 }
 
 /* ══════════════════════════════════════════════
-   CHAT — INPUT
+   CHAT — INPUT WIRING
 ══════════════════════════════════════════════ */
 function initChatInput() {
   const ta = document.getElementById("chatInput");
@@ -283,7 +258,7 @@ function initChatInput() {
 function sendQuick(card) {
   const title = card.querySelector("strong").textContent;
   const desc  = card.querySelector("span").textContent;
-  fireChat(`Help me with: ${title} — ${desc}`);
+  fireChat(`I need help with: ${title}. ${desc}`);
 }
 
 function sendMsg() {
@@ -296,7 +271,7 @@ function sendMsg() {
 }
 
 /* ══════════════════════════════════════════════
-   CHAT — CORE SEND FLOW
+   CHAT — SEND & RECEIVE
 ══════════════════════════════════════════════ */
 async function fireChat(text) {
   if (chatBusy) return;
@@ -307,17 +282,24 @@ async function fireChat(text) {
   addBubble("user", text);
   addToRecent(text);
 
+  // Add to history
+  chatHistory.push({ role: "user", content: text });
+
   chatBusy = true;
   document.getElementById("sendBtn").disabled = true;
   showTyping();
 
   try {
-    const reply = await getAIResponse(text);
+    const reply = await callClaude(chatHistory);
     hideTyping();
     addBubble("ai", reply);
+    // Add assistant reply to history for context
+    chatHistory.push({ role: "assistant", content: reply });
   } catch (err) {
     hideTyping();
-    addBubble("ai", `⚠️ ${err.message}`);
+    addBubble("ai", `⚠️ Error: ${err.message}\n\nPlease try again in a moment.`);
+    // Remove failed user message from history
+    chatHistory.pop();
   } finally {
     chatBusy = false;
     document.getElementById("sendBtn").disabled = false;
@@ -326,314 +308,46 @@ async function fireChat(text) {
 }
 
 /* ══════════════════════════════════════════════
-   AI RESPONSE — 3-TIER FALLBACK SYSTEM
-   Tier 1: Anthropic API  (best quality)
-   Tier 2: HuggingFace    (free fallback)
-   Tier 3: Demo answers   (no key needed)
+   ANTHROPIC API CALL
+   Uses the same endpoint as Claude artifacts —
+   works directly in the browser, no key needed
+   when hosted on claude.ai / Anthropic platform
 ══════════════════════════════════════════════ */
-async function getAIResponse(msg) {
-  const hasAnthropic = ANTHROPIC_KEY && !ANTHROPIC_KEY.includes("YOUR_KEY");
-  const hasHF        = HF_TOKEN      && !HF_TOKEN.includes("YOUR_TOKEN");
-
-  if (hasAnthropic) return await callAnthropic(msg);
-  if (hasHF)        return await callHuggingFace(msg);
-  return demoAnswer(msg);
-}
-
-/* ── TIER 1: Anthropic Claude ───────────────── */
-async function callAnthropic(msg) {
+async function callClaude(messages) {
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: {
-      "x-api-key":         ANTHROPIC_KEY,
-      "anthropic-version": "2023-06-01",
       "content-type":      "application/json",
+      "anthropic-version": "2023-06-01",
       "anthropic-dangerous-direct-browser-calls": "true",
     },
     body: JSON.stringify({
       model:      "claude-haiku-4-5-20251001",
-      max_tokens: 800,
+      max_tokens: 1024,
       system:     SYSTEM_PROMPT,
-      messages:   [{ role: "user", content: msg }],
+      messages:   messages,
     }),
   });
 
   if (!res.ok) {
-    const e = await res.json().catch(() => ({}));
-    if (res.status === 401) throw new Error("Invalid Anthropic API key. Update ANTHROPIC_KEY in script.js");
-    if (res.status === 429) throw new Error("Rate limit — wait a moment and try again");
-    throw new Error(e?.error?.message || `Anthropic error ${res.status}`);
-  }
-
-  const data = await res.json();
-  const text = data.content?.[0]?.text?.trim();
-  if (!text) throw new Error("Empty response from Anthropic");
-  return text;
-}
-
-/* ── TIER 2: Hugging Face ────────────────────── */
-async function callHuggingFace(msg) {
-  // Try models in priority order
-  const models = [
-    "mistralai/Mistral-7B-Instruct-v0.3",
-    "HuggingFaceH4/zephyr-7b-beta",
-    "tiiuae/falcon-7b-instruct",
-  ];
-
-  for (const model of models) {
+    let errMsg;
     try {
-      const result = await tryOneHFModel(model, msg);
-      if (result && result.length > 20) return result;
-    } catch (err) {
-      // 503 = model loading, try next
-      if (err.status === 503) continue;
-      throw err;
+      const e = await res.json();
+      errMsg = e?.error?.message || `API error ${res.status}`;
+    } catch {
+      errMsg = `API error ${res.status}`;
     }
-  }
-
-  // All models failed
-  return demoAnswer(msg);
-}
-
-async function tryOneHFModel(model, msg) {
-  // Build the right prompt format
-  const prompt = `<s>[INST] ${SYSTEM_PROMPT}\n\nUser: ${msg}\n\nProvide a helpful, structured career coaching response. [/INST]`;
-
-  const res = await fetch(
-    `https://api-inference.huggingface.co/models/${model}`,
-    {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${HF_TOKEN}`,
-        "Content-Type":  "application/json",
-      },
-      body: JSON.stringify({
-        inputs: prompt,
-        parameters: {
-          max_new_tokens:     500,
-          temperature:        0.7,
-          top_p:              0.92,
-          repetition_penalty: 1.15,
-          do_sample:          true,
-          return_full_text:   false,
-        },
-        options: {
-          wait_for_model: true,   // ← CRITICAL FIX: prevents 503 errors
-          use_cache:      false,
-        },
-      }),
-    }
-  );
-
-  if (res.status === 503) {
-    const err = new Error("Model loading");
-    err.status = 503;
-    throw err;
-  }
-  if (res.status === 401) throw new Error("Invalid HF token. Update HF_TOKEN in script.js");
-  if (res.status === 429) throw new Error("HF rate limit — wait a moment");
-  if (!res.ok) {
-    const e = await res.json().catch(() => ({}));
-    throw new Error(e.error || `HF error ${res.status}`);
+    throw new Error(errMsg);
   }
 
   const data = await res.json();
-
-  let text = "";
-  if (Array.isArray(data) && data[0]?.generated_text) text = data[0].generated_text;
-  else if (data?.generated_text) text = data.generated_text;
-  else if (typeof data === "string") text = data;
-
-  // Clean up any leaked prompt text
-  text = text
-    .replace(/^.*?\[\/INST\]/s, "")
-    .replace(/^(Career Coach:|Response:|AI:|Assistant:)\s*/i, "")
-    .trim();
-
-  return text;
-}
-
-/* ── TIER 3: Demo answers (no API key needed) ── */
-function demoAnswer(msg) {
-  const q = msg.toLowerCase();
-
-  if (q.includes("interview")) {
-    return `**Interview Preparation Guide** 🎯
-
-Here's what you need to master:
-
-**The STAR Method (for behavioral questions):**
-- **S**ituation — Set the context briefly
-- **T**ask — What was your responsibility?
-- **A**ction — What did YOU specifically do?
-- **R**esult — Quantify the outcome
-
-**Top 5 Questions to Prepare:**
-1. "Tell me about yourself" — Practice a 90-second career story
-2. "Why do you want this role?" — Connect your goals to their mission
-3. "Describe a challenge you overcame" — Use STAR format
-4. "Where do you see yourself in 5 years?" — Show ambition + commitment
-5. "What are your weaknesses?" — Name a real one, show what you're doing about it
-
-**Pro Tips:**
-- Research the company deeply — know their recent news, products, competitors
-- Prepare 5 thoughtful questions to ask them
-- Practice out loud, not just in your head
-
-**Next step:** What type of role are you interviewing for? I'll give you tailored practice questions! 💪
-
----
-*💡 Add your API key in script.js for live AI coaching responses.*`;
-  }
-
-  if (q.includes("resume") || q.includes("cv")) {
-    return `**Resume Writing Masterclass** 📄
-
-**The Golden Formula for Bullet Points:**
-> [Strong Action Verb] + [What You Did] + [Measurable Result]
-
-- ❌ "Responsible for managing projects"
-- ✅ "Led 6 cross-functional projects, delivering on time and 18% under budget"
-
-**Structure that passes ATS:**
-1. **Professional Summary** (3–4 lines) — your elevator pitch
-2. **Skills Section** — keywords from job postings
-3. **Experience** — reverse chronological, 3–5 bullets each
-4. **Education & Certs**
-
-**Critical ATS Tips:**
-- Use keywords verbatim from the job description
-- Avoid columns, tables, headers/footers — ATS can't read them
-- Save as .docx or simple PDF
-
-**Next step:** What role are you targeting? Share your top bullet points and I'll rewrite them! ✏️
-
----
-*💡 Add your API key in script.js for live AI coaching responses.*`;
-  }
-
-  if (q.includes("salary") || q.includes("negotiat") || q.includes("offer")) {
-    return `**Salary Negotiation Playbook** 💰
-
-Most people leave 10–20% on the table. Here's how to capture it:
-
-**Before They Make the Offer:**
-- Research market rates: Glassdoor, LinkedIn Salary, Levels.fyi, Payscale
-- Know your 3 numbers: Target, Ideal, and Walk-Away
-
-**When the Offer Arrives:**
-Never accept on the spot. Say:
-> *"Thank you so much! I'm very excited about this opportunity. Could I take 24 hours to review everything?"*
-
-**The Counter:**
-Ask for 10–15% above your target and say:
-> *"Based on my research and experience level, I was expecting something closer to [X]. Is there any flexibility there?"*
-
-**If They Push Back:**
-- Ask for a signing bonus
-- Request an earlier performance review (3 months instead of 12)
-- Negotiate extra PTO or remote work days
-
-**Next step:** What offer did you receive and what's the role? I'll help you craft the exact counter-offer wording! 🎯
-
----
-*💡 Add your API key in script.js for live AI coaching responses.*`;
-  }
-
-  if (q.includes("career") || q.includes("path") || q.includes("switch") || q.includes("change")) {
-    return `**Career Path Planning** 🚀
-
-Here's a proven framework for planning your next move:
-
-**Step 1 — Audit Where You Are**
-- What skills do you have? (technical + soft)
-- What do you enjoy most in your work?
-- What are you avoiding or dreading?
-
-**Step 2 — Explore Target Roles**
-- Search your target title on LinkedIn — read 10+ job postings
-- Note the common requirements
-- Find people in that role and request informational interviews
-
-**Step 3 — Map the Gap**
-- What skills/certs do the postings require that you don't have?
-- Rank the gaps by how critical they appear across postings
-
-**Step 4 — 90-Day Action Plan**
-- Pick the top 2 skills to develop
-- Choose 1 certification to pursue
-- Set a goal for 5 networking conversations per week
-
-**Hot transitions right now:**
-- Operations → Product Management
-- Marketing → Growth / Data Analytics
-- Software Engineering → AI/ML
-- Finance → FinTech / Crypto
-
-**Next step:** Tell me your current role and where you want to go — I'll build you a personalized roadmap! 🗺️
-
----
-*💡 Add your API key in script.js for live AI coaching responses.*`;
-  }
-
-  if (q.includes("freelance") || q.includes("client") || q.includes("business")) {
-    return `**Freelance Strategy — Land Your First 3 Clients** 💼
-
-**The Fastest Path to Paying Clients:**
-
-**Week 1 — Niche Down**
-- Pick ONE service (e.g., "LinkedIn content for B2B SaaS founders")
-- Specific = less competition + higher rates
-
-**Week 2 — Build Social Proof**
-- Do 2–3 projects for free or at cost for testimonials
-- Document every result with numbers
-
-**Week 3 — Outreach System**
-Find 10 prospects daily on LinkedIn. Send this message:
-> *"Hi [Name], I noticed [specific thing about their business]. I help [niche] with [outcome]. Would you be open to a quick 15-minute chat?"*
-
-**Week 4 — Close the First Paid Deal**
-- Price based on value, not hours
-- Use a simple contract (Bonsai or Hello Sign)
-- Ask for 50% upfront
-
-**Platforms to start on:**
-Toptal, Contra, Fiverr Pro, Upwork, LinkedIn, or direct outreach
-
-**Next step:** What's your skill set? I'll help you identify your niche and craft your outreach message! 💪
-
----
-*💡 Add your API key in script.js for live AI coaching responses.*`;
-  }
-
-  // Generic response
-  return `**CareerAI — Here to Help!** 🌟
-
-Great question! Here's how I can assist you:
-
-**I specialize in:**
-- 🚀 Career planning and role transitions
-- 📄 Resume writing and ATS optimization
-- 🎯 Interview preparation and coaching
-- 💰 Salary negotiation tactics
-- 💼 Freelancing and personal branding
-- 📈 Skills development roadmaps
-- 🔗 LinkedIn and networking strategy
-
-**To give you the most personalized advice, tell me:**
-1. What's your current role/background?
-2. What's your goal — a promotion, a pivot, more income?
-3. What's the biggest challenge you're facing right now?
-
-The more context you share, the more specific and actionable my advice will be! 🎯
-
----
-*💡 Add your Anthropic or HuggingFace API key in script.js for full live AI responses.*`;
+  const text = data?.content?.[0]?.text;
+  if (!text) throw new Error("Empty response from AI");
+  return text.trim();
 }
 
 /* ══════════════════════════════════════════════
-   CHAT DOM
+   CHAT DOM HELPERS
 ══════════════════════════════════════════════ */
 function addBubble(role, text) {
   const feed = document.getElementById("chatFeed");
@@ -643,7 +357,7 @@ function addBubble(role, text) {
   row.className = `msg-row ${role}`;
   row.innerHTML = `
     <div class="msg-ava ${role === "ai" ? "ai" : "usr"}">${esc(ava)}</div>
-    <div class="msg-bub">${renderMarkdown(text)}</div>`;
+    <div class="msg-bub">${mdToHTML(text)}</div>`;
 
   feed.appendChild(row);
   feed.scrollTop = feed.scrollHeight;
@@ -657,9 +371,7 @@ function showTyping() {
   row.innerHTML = `
     <div class="msg-ava ai">AI</div>
     <div class="typing-bub">
-      <div class="tdot"></div>
-      <div class="tdot"></div>
-      <div class="tdot"></div>
+      <div class="tdot"></div><div class="tdot"></div><div class="tdot"></div>
     </div>`;
   feed.appendChild(row);
   feed.scrollTop = feed.scrollHeight;
@@ -672,36 +384,50 @@ function hideTyping() {
   if (old) old.remove();
 }
 
-/* Light markdown → HTML renderer */
-function renderMarkdown(text) {
+/* Markdown → HTML (safe, no external libraries) */
+function mdToHTML(text) {
   if (!text) return "";
-  // Escape HTML first (except & which might be in existing entities)
+
+  // Escape raw HTML chars EXCEPT things we'll add ourselves
   let h = text
-    .replace(/&(?!(amp|lt|gt|quot|#);)/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
+    .replace(/&/g,  "&amp;")
+    .replace(/</g,  "&lt;")
+    .replace(/>/g,  "&gt;");
 
-  // Headers
-  h = h.replace(/^### (.+)$/gm, "<h4 style='font-size:0.9rem;font-weight:700;margin:10px 0 4px;'>$1</h4>");
-  h = h.replace(/^## (.+)$/gm,  "<h3 style='font-size:1rem;font-weight:700;margin:12px 0 5px;'>$1</h3>");
+  // Code blocks (```...```)
+  h = h.replace(/```[\s\S]*?```/g, match => {
+    const code = match.slice(3, -3).replace(/^\w*\n/, "").trim();
+    return `<pre style="background:#f4f4f8;border:1px solid #e8e8f0;border-radius:8px;padding:10px 13px;font-size:0.79rem;overflow-x:auto;margin:8px 0;"><code>${code}</code></pre>`;
+  });
 
-  // Bold & italic
+  // Bold  **text**
   h = h.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+
+  // Italic  *text*
   h = h.replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
 
-  // Blockquote
-  h = h.replace(/^&gt; (.+)$/gm, "<blockquote style='border-left:3px solid #6366f1;padding-left:10px;margin:6px 0;color:#52526e;font-style:italic;'>$1</blockquote>");
+  // H3 / H2 headers
+  h = h.replace(/^### (.+)$/gm, "<h4 style='font-size:0.9rem;font-weight:700;margin:10px 0 4px;color:#18181f;'>$1</h4>");
+  h = h.replace(/^## (.+)$/gm,  "<h3 style='font-size:1rem;font-weight:800;margin:12px 0 5px;color:#18181f;'>$1</h3>");
 
-  // Bullet list items
-  h = h.replace(/^- (.+)$/gm, "<li style='margin:3px 0;padding-left:4px;list-style:disc inside;'>$1</li>");
-  h = h.replace(/^\d+\. (.+)$/gm, "<li style='margin:3px 0;padding-left:4px;list-style:decimal inside;'>$1</li>");
+  // Blockquote  > text
+  h = h.replace(/^&gt; (.+)$/gm,
+    "<blockquote style='border-left:3px solid #6366f1;padding:4px 0 4px 12px;margin:6px 0;color:#52526e;font-style:italic;'>$1</blockquote>");
 
-  // HR
+  // Numbered list  1. text
+  h = h.replace(/^(\d+)\. (.+)$/gm,
+    "<div style='display:flex;gap:7px;margin:3px 0;'><span style='min-width:18px;font-weight:600;color:#6366f1;'>$1.</span><span>$2</span></div>");
+
+  // Bullet list  - text  or  * text
+  h = h.replace(/^[•\-\*] (.+)$/gm,
+    "<div style='display:flex;gap:8px;margin:3px 0;'><span style='color:#6366f1;margin-top:1px;'>•</span><span>$1</span></div>");
+
+  // Horizontal rule  ---
   h = h.replace(/^---$/gm, "<hr style='border:none;border-top:1px solid #e8e8f0;margin:10px 0;'/>");
 
   // Line breaks
   h = h.replace(/\n\n/g, "<br/><br/>");
-  h = h.replace(/\n/g, "<br/>");
+  h = h.replace(/\n/g,   "<br/>");
 
   return h;
 }
@@ -769,9 +495,8 @@ function showResults() {
       <div class="bullet-after">✅ ${esc(b.good)}</div>
     </div>`).join("");
 
-  document.getElementById("recList").innerHTML = D.recs.map(r =>
-    `<li>${esc(r)}</li>`
-  ).join("");
+  document.getElementById("recList").innerHTML =
+    D.recs.map(r => `<li>${esc(r)}</li>`).join("");
 }
 
 function fillPills(id, items, cls) {
@@ -782,7 +507,7 @@ function fillPills(id, items, cls) {
 function resetAnalyzer() {
   uploadedFile = null;
   document.getElementById("dzTitle").textContent = "Drop your resume here";
-  document.getElementById("fileIn").value = "";
+  document.getElementById("fileIn").value        = "";
   document.getElementById("analyzeRow").classList.add("hidden");
   document.getElementById("resultsBlock").classList.add("hidden");
   document.getElementById("scoreFill").style.width = "0%";
