@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CareerAI — Your AI-Powered Growth Partner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300;12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<!-- ╔══════════════════════════════════════════╗
+     ║             AUTH SCREEN                  ║
+     ╚══════════════════════════════════════════╝ -->
+<div id="authScreen">
+  <div class="auth-glow auth-glow-1"></div>
+  <div class="auth-glow auth-glow-2"></div>
+
+  <div class="auth-wrapper">
+
+    <div class="auth-brand">
+      <div class="auth-brand-logo">
+        <span class="logo-spark">✦</span>
+        CareerAI
+      </div>
+      <p class="auth-brand-tagline">Your AI-Powered Growth Partner</p>
+    </div>
+
+    <div class="auth-card">
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tab-signin" onclick="showAuthPanel('signin')">Sign In</button>
+        <button class="auth-tab"        id="tab-signup" onclick="showAuthPanel('signup')">Create Account</button>
+      </div>
+
+      <!-- Sign In -->
+      <div id="panel-signin" class="auth-panel">
+        <h2 class="auth-title">Welcome back</h2>
+        <p class="auth-subtitle">Continue your career growth journey</p>
+        <div class="field-group">
+          <label>Email address</label>
+          <input type="email" id="si-email" placeholder="you@example.com" value="demo@careerai.com" />
+        </div>
+        <div class="field-group">
+          <label>Password</label>
+          <input type="password" id="si-pass" placeholder="••••••••" value="demo1234" />
+        </div>
+        <button class="auth-cta" onclick="doSignIn()">Sign In</button>
+        <p class="auth-toggle-text">Don't have an account? <span onclick="showAuthPanel('signup')">Create one free</span></p>
+      </div>
+
+      <!-- Sign Up -->
+      <div id="panel-signup" class="auth-panel hidden">
+        <h2 class="auth-title">Start growing today</h2>
+        <p class="auth-subtitle">Free access — no credit card required</p>
+        <div class="field-group">
+          <label>Full name</label>
+          <input type="text" id="su-name" placeholder="Alex Johnson" />
+        </div>
+        <div class="field-group">
+          <label>Email address</label>
+          <input type="email" id="su-email" placeholder="you@example.com" />
+        </div>
+        <div class="field-group">
+          <label>Password</label>
+          <input type="password" id="su-pass" placeholder="Min 8 characters" />
+        </div>
+        <button class="auth-cta" onclick="doSignUp()">Create Account</button>
+        <p class="auth-toggle-text">Already have an account? <span onclick="showAuthPanel('signin')">Sign in</span></p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ╔══════════════════════════════════════════╗
+     ║               MAIN APP                   ║
+     ╚══════════════════════════════════════════╝ -->
+<div id="app" class="hidden">
+
+  <!-- ─── SIDEBAR ─── -->
+  <aside class="sidebar">
+
+    <div class="sidebar-header">
+      <div class="sidebar-logo">
+        <span class="logo-spark">✦</span> CareerAI
+      </div>
+    </div>
+
+    <div class="sidebar-body">
+
+      <button class="new-chat-btn" onclick="newChat()">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+          <path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        New Chat
+      </button>
+
+      <div class="sidebar-section-label">Tools</div>
+
+      <nav class="sidebar-nav">
+        <a class="nav-item active" data-page="chat" onclick="goTo('chat', this)">
+          <span class="nav-icon">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+              <path d="M2 3h12v8H9l-3 3v-3H2V3z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          AI Chat
+        </a>
+        <a class="nav-item" data-page="resume" onclick="goTo('resume', this)">
+          <span class="nav-icon">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+              <rect x="3" y="1" width="10" height="14" rx="1.5" stroke="currentColor" stroke-width="1.4"/>
+              <path d="M6 5h4M6 8h4M6 11h2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            </svg>
+          </span>
+          Resume Analyzer
+        </a>
+        <a class="nav-item" data-page="skills" onclick="goTo('skills', this)">
+          <span class="nav-icon">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+              <path d="M2 12l4-4 3 3 5-6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          Skill Tracker
+        </a>
+      </nav>
+
+      <div class="sidebar-section-label">Recent Chats</div>
+      <div class="recent-list" id="recentList">
+        <div class="recent-item skeleton">Loading...</div>
+      </div>
+
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="user-chip">
+        <div class="user-ava" id="sideAva">A</div>
+        <div class="user-meta">
+          <div class="user-name" id="sideName">Loading...</div>
+          <div class="user-email" id="sideEmail">...</div>
+        </div>
+      </div>
+      <button class="signout-btn" onclick="signOut()">Sign out</button>
+    </div>
+
+  </aside>
+
+  <!-- ─── PAGES ─── -->
+  <main class="main">
+
+    <!-- ══ CHAT PAGE ══ -->
+    <div class="page active" id="page-chat">
+
+      <div class="tip-bar" id="tipBar">
+        <span class="tip-bulb">💡</span>
+        <span class="tip-content" id="tipContent">Loading today's career tip...</span>
+        <button class="tip-dismiss" onclick="dismissTip()">×</button>
+      </div>
+
+      <div class="chat-feed" id="chatFeed">
+        <!-- Welcome cards -->
+        <div class="chat-welcome" id="chatWelcome">
+          <h2>What can I help you with today?</h2>
+          <p>Your AI career coach — available 24/7</p>
+          <div class="quick-grid">
+            <div class="quick-card" onclick="sendQuick(this)">
+              <span class="qc-icon">🚀</span>
+              <strong>Career Paths</strong>
+              <span>Explore your next career moves</span>
+            </div>
+            <div class="quick-card" onclick="sendQuick(this)">
+              <span class="qc-icon">🎯</span>
+              <strong>Interview Prep</strong>
+              <span>Practice behavioral & technical questions</span>
+            </div>
+            <div class="quick-card" onclick="sendQuick(this)">
+              <span class="qc-icon">💼</span>
+              <strong>Freelance Strategy</strong>
+              <span>Land clients and grow your business</span>
+            </div>
+            <div class="quick-card" onclick="sendQuick(this)">
+              <span class="qc-icon">📈</span>
+              <strong>Growth Roadmap</strong>
+              <span>Structured path to your goals</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chat-disclaimer">
+        <span class="disclaimer-badge">AI</span>
+        AI may make mistakes. For major decisions, verify with professionals.
+      </div>
+
+      <div class="chat-input-area">
+        <div class="chat-input-box" id="chatInputBox">
+          <textarea id="chatInput" rows="1" placeholder="Message your career coach..."></textarea>
+          <button class="send-btn" id="sendBtn" onclick="sendMsg()">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+              <path d="M2 14L14 8 2 2v4.5L10 8l-8 1.5V14z" fill="currentColor"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+    </div><!-- /page-chat -->
+
+    <!-- ══ RESUME PAGE ══ -->
+    <div class="page" id="page-resume">
+
+      <div class="page-head">
+        <h1>Resume Analyzer</h1>
+        <p>Upload your resume for instant ATS analysis and AI-powered improvements</p>
+      </div>
+
+      <div class="page-scroll">
+
+        <!-- Drop zone -->
+        <div class="drop-zone" id="dropZone"
+          onclick="document.getElementById('fileIn').click()"
+          ondragover="dzDragOver(event)"
+          ondragleave="dzDragLeave(event)"
+          ondrop="dzDrop(event)">
+          <input type="file" id="fileIn" accept=".pdf,.docx" style="display:none" onchange="fileChosen(this)" />
+          <span class="dz-icon">📄</span>
+          <strong id="dzTitle">Drop your resume here</strong>
+          <span>or click to browse — PDF or DOCX, max 5MB</span>
+        </div>
+
+        <div id="analyzeRow" class="analyze-row hidden">
+          <button class="analyze-btn" onclick="runAnalysis()">✦ Analyze Resume</button>
+        </div>
+
+        <!-- Analyzing state -->
+        <div id="analyzingState" class="analyzing-state hidden">
+          <div class="spinner"></div>
+          <span>Analyzing...</span>
+        </div>
+
+        <!-- Results -->
+        <div id="resultsBlock" class="results-block hidden">
+
+          <div class="results-topbar">
+            <h2>Analysis Complete</h2>
+            <button class="analyze-again-btn" onclick="resetAnalyzer()">Analyze Another</button>
+          </div>
+
+          <div class="results-grid">
+
+            <div class="res-card">
+              <div class="res-label">ATS Compatibility Score</div>
+              <div class="score-big" id="atsScore">0</div>
+              <div class="score-track">
+                <div class="score-fill" id="scoreFill"></div>
+              </div>
+              <div class="score-note" id="scoreNote">Analyzing...</div>
+            </div>
+
+            <div class="res-card">
+              <div class="res-label">📋 Profile Summary</div>
+              <p class="res-body" id="profileSummary">Analyzing...</p>
+            </div>
+
+            <div class="res-card">
+              <div class="res-label">✅ Strengths</div>
+              <div class="pill-row" id="strengthPills"></div>
+            </div>
+
+            <div class="res-card">
+              <div class="res-label">⚠️ Areas to Improve</div>
+              <div class="pill-row" id="improvePills"></div>
+            </div>
+
+            <div class="res-card wide">
+              <div class="res-label">🔍 Missing ATS Keywords</div>
+              <div class="pill-row" id="keywordPills"></div>
+            </div>
+
+            <div class="res-card wide">
+              <div class="res-label">✏️ Bullet Point Rewrites</div>
+              <div id="bulletList"></div>
+            </div>
+
+            <div class="res-card wide">
+              <div class="res-label">🎯 Top Recommendations</div>
+              <ul class="rec-list" id="recList"></ul>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </div><!-- /page-resume -->
+
+    <!-- ══ SKILLS PAGE ══ -->
+    <div class="page" id="page-skills">
+
+      <div class="page-head">
+        <h1>Skill Tracker</h1>
+        <p>Track your learning progress, certificates, and career goals</p>
+      </div>
+
+      <div class="page-scroll">
+
+        <!-- Stats -->
+        <div class="stats-bar">
+          <div class="stat-box">
+            <div class="stat-num" id="stPct">0%</div>
+            <div class="stat-lbl">Overall Progress</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="stCourses">0</div>
+            <div class="stat-lbl">Courses</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="stCerts">0</div>
+            <div class="stat-lbl">Certificates</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="stGoals">0</div>
+            <div class="stat-lbl">Goals</div>
+          </div>
+        </div>
+
+        <!-- Overall progress bar -->
+        <div class="progress-card">
+          <div class="progress-card-header">
+            <span>Overall Progress</span>
+            <span class="progress-pct" id="progressPct">0%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+        </div>
+
+        <!-- Three columns -->
+        <div class="tracker-grid">
+
+          <div class="tracker-col">
+            <div class="tracker-col-head">
+              <span>🎯 Career Goals</span>
+              <button class="add-btn" onclick="showAdd('goals')">+ Add Goal</button>
+            </div>
+            <div class="tracker-items" id="goalItems"></div>
+            <div class="add-row hidden" id="goals-add">
+              <input type="text" id="goals-input" placeholder="Enter a career goal..." />
+              <button onclick="addItem('goals')">Add</button>
+              <button class="cancel-add" onclick="hideAdd('goals')">✕</button>
+            </div>
+          </div>
+
+          <div class="tracker-col">
+            <div class="tracker-col-head">
+              <span>📚 Completed Courses</span>
+              <button class="add-btn" onclick="showAdd('courses')">+ Add Course</button>
+            </div>
+            <div class="tracker-items" id="courseItems"></div>
+            <div class="add-row hidden" id="courses-add">
+              <input type="text" id="courses-input" placeholder="Enter a course name..." />
+              <button onclick="addItem('courses')">Add</button>
+              <button class="cancel-add" onclick="hideAdd('courses')">✕</button>
+            </div>
+          </div>
+
+          <div class="tracker-col">
+            <div class="tracker-col-head">
+              <span>🏆 Certificates</span>
+              <button class="add-btn" onclick="showAdd('certs')">+ Add Certificate</button>
+            </div>
+            <div class="tracker-items" id="certItems"></div>
+            <div class="add-row hidden" id="certs-add">
+              <input type="text" id="certs-input" placeholder="Enter a certificate..." />
+              <button onclick="addItem('certs')">Add</button>
+              <button class="cancel-add" onclick="hideAdd('certs')">✕</button>
+            </div>
+          </div>
+
+        </div>
+
+        <button class="save-progress-btn" onclick="saveSkills()">💾 Save Progress</button>
+
+      </div>
+    </div><!-- /page-skills -->
+
+  </main>
+</div><!-- /app -->
+
+<script src="script.js"></script>
+</body>
+</html>
